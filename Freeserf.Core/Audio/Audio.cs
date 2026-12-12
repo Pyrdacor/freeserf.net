@@ -105,6 +105,11 @@ namespace Freeserf.Audio
 
         public interface ITrack
         {
+            // A track that is still sounding must not be started again: every sound
+            // effect is backed by a single BASS stream, so a restart cuts the running
+            // sample off and starts over.
+            bool IsPlaying { get; }
+
             void Play(Player player);
         }
 
@@ -130,10 +135,36 @@ namespace Freeserf.Audio
                     track = trackCache[trackID];
                 }
 
-                if (track != null)
+                // Do not retrigger a sound that is still playing. Sounds that are
+                // requested every frame (sawing, hammering, burning) would otherwise
+                // restart themselves constantly and end up chopped into fragments.
+                if (track != null && !track.IsPlaying)
                 {
                     track.Play(this);
                 }
+            }
+
+            // Several objects can produce the same sound at the same time (three
+            // smiths hammering on screen). The caller passes itself as the source, so
+            // the player can keep one voice per source and let those sounds overlap
+            // instead of being swallowed by the first object that got the track.
+            public virtual void PlayTrack(int trackID, object source)
+            {
+                PlayTrack(trackID);
+            }
+
+            // Stops the sound of a single source. Without a source the whole player
+            // is stopped.
+            public virtual void StopTrack(object source)
+            {
+                Stop();
+            }
+
+            // Called once per game tick. Players with several voices use it to end
+            // voices whose source stopped asking for the sound.
+            public virtual void Maintain()
+            {
+
             }
 
             public abstract bool Enabled

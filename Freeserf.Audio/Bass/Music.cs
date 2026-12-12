@@ -13,9 +13,12 @@ namespace Freeserf.Audio.Bass
 
         int channel = 0;
         bool disposed = false;
+        Type kind;
 
         protected Music(byte[] data, Type type)
         {
+            kind = type;
+
             switch (type)
             {
                 case Type.Mod:
@@ -33,6 +36,26 @@ namespace Freeserf.Audio.Bass
         protected Music(int channel)
         {
             this.channel = channel;
+        }
+
+        public int Channel => channel;
+
+        public bool IsPlaying => !disposed && channel != 0 && BassLib.Initialized && BassLib.IsPlaying(channel) && !BassLib.IsFinished(channel);
+
+        // Lets the sample continue at its end instead of stopping there. Only sound
+        // effects are backed by a stream provider that can wrap around; music keeps
+        // its old behaviour.
+        public void RequestContinue()
+        {
+            if (!disposed && channel != 0 && kind == Type.Sfx)
+                BassLib.RequestContinue(channel);
+        }
+
+        // Ends the sample at its next end, used when its source went silent.
+        public void RequestStop()
+        {
+            if (!disposed && channel != 0 && kind == Type.Sfx)
+                BassLib.RequestStop(channel);
         }
 
         public void Play(Audio.Player player)

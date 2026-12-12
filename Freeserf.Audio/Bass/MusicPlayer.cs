@@ -1,4 +1,5 @@
-﻿using Freeserf.Data;
+﻿using System.Collections.Generic;
+using Freeserf.Data;
 
 namespace Freeserf.Audio.Bass
 {
@@ -8,6 +9,7 @@ namespace Freeserf.Audio.Bass
         bool enabled = true;
         int currentChannel = 0;
         float volume = 1.0f;
+        readonly Dictionary<int, SfxVoices> sfxVoices = new Dictionary<int, SfxVoices>();
 
         public MusicPlayer(DataSource dataSource)
         {
@@ -30,7 +32,14 @@ namespace Freeserf.Audio.Bass
                     BassLib.StartAll();
                 }
                 else if (!enabled)
+                {
+                    // The voices of the sound effects are not restarted by StartAll,
+                    // so they are released here.
+                    foreach (var voices in sfxVoices.Values)
+                        voices.FreeAll();
+
                     BassLib.Stop(currentChannel);
+                }
             }
         }
 
@@ -43,6 +52,9 @@ namespace Freeserf.Audio.Bass
 
                 if (currentChannel != 0)
                     BassLib.SetVolume(currentChannel, volume);
+
+                foreach (var voices in sfxVoices.Values)
+                    voices.SetVolume(volume);
             }
         }
 
@@ -60,6 +72,51 @@ namespace Freeserf.Audio.Bass
         {
             if (enabled && currentChannel != 0)
                 BassLib.Stop(currentChannel);
+        }
+
+        /// <summary>Plays a sound for a specific source (building, serf, game).</summary>
+        public override void PlayTrack(int trackID, object source)
+        {
+            if (source == null)
+            {
+                PlayTrack(trackID);
+                return;
+            }
+
+            SfxVoices voices;
+
+            if (!sfxVoices.TryGetValue(trackID, out voices))
+            {
+                voices = new SfxVoices(this, trackID);
+                sfxVoices.Add(trackID, voices);
+            }
+
+            voices.Play(source);
+        }
+
+        /// <summary>Stops the sound of a specific source.</summary>
+        public override void StopTrack(object source)
+        {
+            if (source == null)
+            {
+                Stop();
+                return;
+            }
+
+            foreach (var voices in sfxVoices.Values)
+                voices.Stop(source);
+        }
+
+        /// <summary>Called once per tick, releases voices whose source went silent.</summary>
+        public override void Maintain()
+        {
+            foreach (var voices in sfxVoices.Values)
+                voices.Maintain();
+        }
+
+        internal Music CreateSfxVoice(int trackID)
+        {
+            return CreateTrack(trackID) as Music;
         }
 
         internal void SetCurrentChannel(int channel)

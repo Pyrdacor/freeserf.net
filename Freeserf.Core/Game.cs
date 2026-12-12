@@ -520,6 +520,7 @@ namespace Freeserf
                 }
             }
 
+            MaintainSounds();
             UpdateVisuals();
 
             if (state.ConstTick % FixRequestedResourcesInterval == 0)
@@ -680,6 +681,14 @@ namespace Freeserf
                 PlaySound(Audio.Audio.TypeSfx.BirdChirp0 + 4 * (RandomInt() & 0x3));
                 state.BirdSoundCounter += 0xfff + RandomInt() & 0x3ff;
             }
+        }
+
+        // Called once per tick before the visuals request their sounds again. Every
+        // object that produces a sound asks for it on its own, so the sound player has
+        // to end the voices of the objects that stopped asking.
+        void MaintainSounds()
+        {
+            audioInterface?.AudioFactory?.GetAudio()?.GetSoundPlayer()?.Maintain();
         }
 
         void PlaySound(Audio.Audio.TypeSfx type)
