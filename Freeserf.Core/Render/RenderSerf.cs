@@ -857,9 +857,11 @@ namespace Freeserf.Render
             if (serf.Game?.IsPaused == true)
                 return;
 
-            // Only play sound if on screen (#129).
+            // Only play sound if on screen (#129). The serf is the source of the
+            // sound: several serfs may do the same work at the same time, and each
+            // one is heard.
             if (sprite?.Visible == true && serf.Game?.Map?.RenderMap?.IsVisible(serf.Position) == true)
-                audio?.GetSoundPlayer()?.PlayTrack((int)type);
+                audio?.GetSoundPlayer()?.PlayTrack((int)type, serf, Audio.Audio.IsLoopingSfx(type));
         }
 
         // Extracted from obsolete update_map_serf_rows(). 
@@ -1034,30 +1036,13 @@ namespace Freeserf.Render
                     }
                     else
                     {
-                        // player_num += 4; ??? 
-                        if (bodySprite == 0xb3 ||
-                            bodySprite == 0xbb ||
-                            bodySprite == 0xc3 ||
-                            bodySprite == 0xcb ||
-                            (!playingSfx &&
-                             (bodySprite == 0xb7 ||
-                              bodySprite == 0xbf ||
-                              bodySprite == 0xc7 ||
-                              bodySprite == 0xcf
-                             )
-                            )
-                           )
-                        {
-                            playingSfx = true;
+                        // player_num += 4; ???
+                        // The sawing is a loop while the sawmiller works: the sound is
+                        // requested on every frame of the sawing animation, so its voice
+                        // keeps the sample running without the pause the old trigger left
+                        // between two strokes.
+                        if (bodySprite >= 0xb3 && bodySprite <= 0xcf)
                             PlaySound(Audio.Audio.TypeSfx.Sawing);
-                        }
-                        else if (bodySprite != 0xb7 &&
-                                 bodySprite != 0xbf &&
-                                 bodySprite != 0xc7 &&
-                                 bodySprite != 0xcf)
-                        {
-                            playingSfx = false;
-                        }
 
                         bodySprite += 0x1580;
                     }

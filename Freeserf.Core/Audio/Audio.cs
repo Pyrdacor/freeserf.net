@@ -84,6 +84,28 @@ namespace Freeserf.Audio
             WindBlowing = 88
         }
 
+        /// <summary>
+        ///   Tells whether a sound effect is a loop of the original game.
+        ///   Those are repeated seamlessly while their source keeps asking for them.
+        ///   Every other effect is a one-shot: it has to sound once per trigger and
+        ///   must not be repeated while its sample is still playing, or a single axe
+        ///   blow is heard as two or three of them.
+        /// </summary>
+        public static bool IsLoopingSfx(TypeSfx type)
+        {
+            switch (type)
+            {
+                case TypeSfx.Sawing:
+                case TypeSfx.MillGrinding:
+                case TypeSfx.GoldBoils:
+                case TypeSfx.FishingRodReel:
+                case TypeSfx.Burning:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         // Only track 0 is used at the moment? What's with the other ones?
         public enum TypeMidi
         {
@@ -105,6 +127,11 @@ namespace Freeserf.Audio
 
         public interface ITrack
         {
+            // A track that is still sounding must not be started again: every sound
+            // effect is backed by a single BASS stream, so a restart cuts the running
+            // sample off and starts over.
+            bool IsPlaying { get; }
+
             void Play(Player player);
         }
 
@@ -130,10 +157,43 @@ namespace Freeserf.Audio
                     track = trackCache[trackID];
                 }
 
-                if (track != null)
+                // Do not retrigger a sound that is still playing. Sounds that are
+                // requested every frame (sawing, hammering, burning) would otherwise
+                // restart themselves constantly and end up chopped into fragments.
+                if (track != null && !track.IsPlaying)
                 {
                     track.Play(this);
                 }
+            }
+
+            // Several objects can produce the same sound at the same time (three
+            // smiths hammering on screen). The caller passes itself as the source, so
+            // the player can keep one voice per source and let those sounds overlap
+            // instead of being swallowed by the first object that got the track.
+            public virtual void PlayTrack(int trackID, object source)
+            {
+                PlayTrack(trackID);
+            }
+
+            // Same as above, but the caller states whether the effect has to be
+            // repeated seamlessly (a work loop) or played once per trigger.
+            public virtual void PlayTrack(int trackID, object source, bool loop)
+            {
+                PlayTrack(trackID, source);
+            }
+
+            // Stops the sound of a single source. Without a source the whole player
+            // is stopped.
+            public virtual void StopTrack(object source)
+            {
+                Stop();
+            }
+
+            // Called once per game tick. Players with several voices use it to end
+            // voices whose source stopped asking for the sound.
+            public virtual void Maintain()
+            {
+
             }
 
             public abstract bool Enabled

@@ -802,16 +802,19 @@ namespace Freeserf.Render
 
         void DrawBurningSprite(Position renderPosition, int tick)
         {
-            // Play sound effect
-            if (sprite.Visible &&
-                ((building.BurningCounter >> 3) & 3) == 3 &&
-                !playingSfx)
+            // The burning sound is repeated for as long as the fire is burning on
+            // screen. The building has its own voice for it, so the sample runs on
+            // without a gap and without overlapping itself, and it ends as soon as the
+            // building leaves the screen. The old code triggered it in a single phase
+            // of the burning animation: if that phase passed while the building was off
+            // screen, playingSfx stayed latched and the fire never made a sound again.
+            if (building.Game?.Map?.RenderMap?.IsVisible(building.Position) == true)
             {
                 playingSfx = true;
                 PlaySound(Audio.Audio.TypeSfx.Burning);
             }
             // Stop playing sound effect if not on screen
-            else if (!sprite.Visible && playingSfx)
+            else if (playingSfx)
             {
                 playingSfx = false;
                 StopSound();
@@ -910,12 +913,14 @@ namespace Freeserf.Render
             if (building.Game?.Map?.RenderMap?.IsVisible(building.Position) != true)
                 return;
 
-            audio?.GetSoundPlayer()?.PlayTrack((int)type);
+            // The building is the source of the sound: several buildings may produce
+            // the same sound at the same time without cutting each other off.
+            audio?.GetSoundPlayer()?.PlayTrack((int)type, building, Audio.Audio.IsLoopingSfx(type));
         }
 
         void StopSound()
         {
-            audio?.GetSoundPlayer()?.Stop();
+            audio?.GetSoundPlayer()?.StopTrack(building);
         }
 
         static readonly int[] PigfarmAnimation = new int[]
@@ -1031,17 +1036,12 @@ namespace Freeserf.Render
                     // draw smoke
                     if (building.IsActive)
                     {
-                        int i = (tick >> 3) & 7;
+                        // The voice of the building keeps the sample running for as long
+                        // as the smelter works; it ends when the smelter stops, without
+                        // the pause a restarted stream would leave.
+                        PlaySound(Audio.Audio.TypeSfx.GoldBoils);
 
-                        if (i == 0 || (i == 7 && !playingSfx))
-                        {
-                            playingSfx = true;
-                            PlaySound(Audio.Audio.TypeSfx.GoldBoils);
-                        }
-                        else if (i != 7)
-                        {
-                            playingSfx = false;
-                        }
+                        int i = (tick >> 3) & 7;
 
                         uint spriteIndex = 127u + (uint)i;
                         var info = dataSource.GetSpriteInfo(Data.Resource.GameObject, spriteIndex);
@@ -1070,15 +1070,9 @@ namespace Freeserf.Render
                         // draw the mill rotation
                         if (building.IsActive)
                         {
-                            if (((tick >> 4) & 3) != 0)
-                            {
-                                playingSfx = false;
-                            }
-                            else if (!playingSfx)
-                            {
-                                playingSfx = true;
-                                PlaySound(Audio.Audio.TypeSfx.MillGrinding);
-                            }
+                            // The mill grinds as long as it turns, so the voice keeps the
+                            // sample running without a gap while the mill is active.
+                            PlaySound(Audio.Audio.TypeSfx.MillGrinding);
 
                             spriteIndex += ((uint)tick >> 4) & 3u;
                         }
@@ -1180,17 +1174,12 @@ namespace Freeserf.Render
                     // draw smoke
                     if (building.IsActive)
                     {
-                        int i = (tick >> 3) & 7;
+                        // The voice of the building keeps the sample running for as long
+                        // as the smelter works; it ends when the smelter stops, without
+                        // the pause a restarted stream would leave.
+                        PlaySound(Audio.Audio.TypeSfx.GoldBoils);
 
-                        if (i == 0 || (i == 7 && !playingSfx))
-                        {
-                            playingSfx = true;
-                            PlaySound(Audio.Audio.TypeSfx.GoldBoils);
-                        }
-                        else if (i != 7)
-                        {
-                            playingSfx = false;
-                        }
+                        int i = (tick >> 3) & 7;
 
                         uint spriteIndex = 127u + (uint)i;
                         var info = dataSource.GetSpriteInfo(Data.Resource.GameObject, spriteIndex);

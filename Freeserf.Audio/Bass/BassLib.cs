@@ -16,7 +16,7 @@ namespace Freeserf.Audio.Bass
         private const string SoundFontResource = "Freeserf.Audio.Bass.ChoriumRevA.SF2";
         private static int soundFont = 0;
         private static Dictionary<int, Music.Type> createdChannels = new Dictionary<int, Music.Type>();
-        private static Dictionary<int, StreamProcedure> streamProviders = new Dictionary<int, StreamProcedure>();
+        private static Dictionary<int, WaveStreamProvider> streamProviders = new Dictionary<int, WaveStreamProvider>();
         private static FileProcedures soundFontProcs = null;
 
         public static void EnsureBass()
@@ -94,7 +94,9 @@ namespace Freeserf.Audio.Bass
 
             var streamProvider = new WaveStreamProvider(data);
 
-            // ManagedBass uses the same delegate type
+            // ManagedBass uses the same delegate type. Keep the provider itself in
+            // the dictionary (not only the delegate) so its read position can be
+            // reset whenever BASS restarts the stream.
             StreamProcedure streamProc = streamProvider.StreamProcedure;
 
             int stream = MBass.CreateStream(
@@ -105,7 +107,7 @@ namespace Freeserf.Audio.Bass
                 User: IntPtr.Zero
             );
 
-            streamProviders.Add(stream, streamProc);
+            streamProviders.Add(stream, streamProvider);
             createdChannels.Add(stream, Music.Type.Sfx);
 
             return stream;
@@ -192,6 +194,7 @@ namespace Freeserf.Audio.Bass
         public static void FreeSfxMusic(int music)
         {
             createdChannels.Remove(music);
+            streamProviders.Remove(music); // the provider would otherwise pile up
             MBass.StreamFree(music);
         }
 
@@ -218,7 +221,45 @@ namespace Freeserf.Audio.Bass
 
         public static void Play(int music, bool restart)
         {
+            // BASS restarts the stream at position 0, but a custom stream keeps its
+            // own read position. Without rewinding it the restarted sample would
+            // begin somewhere in the middle and end far too early.
+            if (restart && streamProviders.TryGetValue(music, out var provider))
+                provider.Rewind();
+
             MBass.ChannelPlay(music, restart);
+        }
+
+        public static bool IsPlaying(int music)
+        {
+            return MBass.ChannelIsActive(music) == PlaybackState.Playing;
+        }
+
+        // Lets the stream continue at the sample end instead of stopping there. As
+        // long as the render layer keeps asking for the sound, the sample is repeated
+        // without the gap that a restart in the next frame would leave.
+        public static void RequestContinue(int music)
+        {
+            if (streamProviders.TryGetValue(music, out var provider))
+                provider.RequestContinue();
+        }
+
+        // Ends the stream at the next sample end. Used when the source stopped
+        // producing the sound.
+        public static void RequestStop(int music)
+        {
+            if (streamProviders.TryGetValue(music, out var provider))
+                provider.RequestStop();
+        }
+
+        // True once the stream reached its end. ChannelIsActive alone is not enough:
+        // an ended custom stream can still be reported as playing until the next
+        // buffer is requested.
+        public static bool IsFinished(int music)
+        {
+            WaveStreamProvider provider;
+
+            return streamProviders.TryGetValue(music, out provider) && provider.Finished;
         }
 
         public static void Stop(int music)
@@ -242,33 +283,95 @@ namespace Freeserf.Audio.Bass
 
         private class WaveStreamProvider
         {
-            const int MAX_BUFFER_SIZE = 4096;
             const int STREAM_END = -2147483648;
+            static readonly byte[] Silence = new byte[8192];
             byte[] data;
             int offset = 0;
+            volatile bool continueAtEnd = false;
+            bool finished = false;
 
             public WaveStreamProvider(byte[] data)
             {
                 this.data = data;
             }
 
+            public bool Finished => finished;
+
+            public void Rewind()
+            {
+                offset = 0;
+                continueAtEnd = false;
+                finished = false;
+            }
+
+            public void RequestContinue()
+            {
+                continueAtEnd = true;
+                finished = false;
+            }
+
+            public void RequestStop()
+            {
+                continueAtEnd = false;
+            }
+
             public int StreamProcedure(int handle, IntPtr buffer, int length, IntPtr user)
             {
-                if (length > data.Length - offset)
-                    length = data.Length - offset;
-
-                if (length == 0)
+                if (data.Length == 0)
                 {
-                    offset = 0;
+                    finished = true;
                     return STREAM_END;
                 }
 
-                length = Math.Min(length, MAX_BUFFER_SIZE);
-                Marshal.Copy(data, offset, buffer, length);
-                offset += length;
+                int filled = 0;
+
+                // Fill the whole block. As long as the source keeps asking for the
+                // sound the read position wraps around inside the block, so a looped
+                // sample is repeated without the gap a restart would leave.
+                while (filled < length)
+                {
+                    if (offset >= data.Length)
+                    {
+                        if (!continueAtEnd)
+                            break;
+
+                        offset = 0;
+                    }
+
+                    int chunk = Math.Min(length - filled, data.Length - offset);
+                    Marshal.Copy(data, offset, IntPtr.Add(buffer, filled), chunk);
+                    offset += chunk;
+                    filled += chunk;
+                }
+
+                if (filled == 0)
+                {
+                    // Sample finished. Reset for the next playback and tell BASS
+                    // that this one-shot stream reached its end.
+                    offset = 0;
+                    finished = true;
+                    return STREAM_END;
+                }
+
+                if (filled < length)
+                {
+                    // BASS expects the whole block to be filled. A short return is
+                    // treated as end of stream and cuts the tail of the sample off,
+                    // so the remainder is padded with silence.
+                    IntPtr target = IntPtr.Add(buffer, filled);
+                    int padding = length - filled;
+
+                    while (padding > 0)
+                    {
+                        int chunk = Math.Min(padding, Silence.Length);
+                        Marshal.Copy(Silence, 0, target, chunk);
+                        target = IntPtr.Add(target, chunk);
+                        padding -= chunk;
+                    }
+                }
 
                 return length;
             }
-        }  
+        }
     }
 }
