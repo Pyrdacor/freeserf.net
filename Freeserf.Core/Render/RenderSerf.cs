@@ -861,7 +861,7 @@ namespace Freeserf.Render
             // sound: several serfs may do the same work at the same time, and each
             // one is heard.
             if (sprite?.Visible == true && serf.Game?.Map?.RenderMap?.IsVisible(serf.Position) == true)
-                audio?.GetSoundPlayer()?.PlayTrack((int)type, serf);
+                audio?.GetSoundPlayer()?.PlayTrack((int)type, serf, Audio.Audio.IsLoopingSfx(type));
         }
 
         // Extracted from obsolete update_map_serf_rows(). 

@@ -31,6 +31,9 @@ namespace Freeserf.Audio.Bass
         readonly int trackID;
         readonly List<Voice> voices = new List<Voice>();
 
+        /// <summary>True if this sound is repeated seamlessly instead of once.</summary>
+        bool loop;
+
         public SfxVoices(MusicPlayer player, int trackID)
         {
             this.player = player;
@@ -38,8 +41,10 @@ namespace Freeserf.Audio.Bass
         }
 
         /// <summary>A source keeps producing its sound.</summary>
-        public void Play(object source)
+        public void Play(object source, bool loop)
         {
+            this.loop = loop;
+
             var voice = Find(source);
 
             if (voice == null)
@@ -74,10 +79,11 @@ namespace Freeserf.Audio.Bass
             }
             else if (voice.Music != null && voice.Music.IsPlaying)
             {
-                // The sample is still sounding and the source still wants it: let it
-                // repeat at its end. Restarting it in a later tick would leave the
-                // pause that a stopped and restarted stream produces.
-                if (!voice.Continued)
+                // A work loop is repeated at its end, otherwise the pause of a
+                // stopped and restarted stream stays audible. A one-shot effect (an
+                // axe blow, a hammer stroke) must play exactly once per trigger:
+                // repeating it here made every stroke sound two or three times.
+                if (loop && !voice.Continued)
                 {
                     voice.Music.RequestContinue();
                     voice.Continued = true;

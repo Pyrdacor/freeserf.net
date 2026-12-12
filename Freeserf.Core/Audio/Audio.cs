@@ -84,6 +84,28 @@ namespace Freeserf.Audio
             WindBlowing = 88
         }
 
+        /// <summary>
+        ///   Tells whether a sound effect is a loop of the original game.
+        ///   Those are repeated seamlessly while their source keeps asking for them.
+        ///   Every other effect is a one-shot: it has to sound once per trigger and
+        ///   must not be repeated while its sample is still playing, or a single axe
+        ///   blow is heard as two or three of them.
+        /// </summary>
+        public static bool IsLoopingSfx(TypeSfx type)
+        {
+            switch (type)
+            {
+                case TypeSfx.Sawing:
+                case TypeSfx.MillGrinding:
+                case TypeSfx.GoldBoils:
+                case TypeSfx.FishingRodReel:
+                case TypeSfx.Burning:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         // Only track 0 is used at the moment? What's with the other ones?
         public enum TypeMidi
         {
@@ -151,6 +173,13 @@ namespace Freeserf.Audio
             public virtual void PlayTrack(int trackID, object source)
             {
                 PlayTrack(trackID);
+            }
+
+            // Same as above, but the caller states whether the effect has to be
+            // repeated seamlessly (a work loop) or played once per trigger.
+            public virtual void PlayTrack(int trackID, object source, bool loop)
+            {
+                PlayTrack(trackID, source);
             }
 
             // Stops the sound of a single source. Without a source the whole player

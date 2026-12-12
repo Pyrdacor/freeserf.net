@@ -915,7 +915,7 @@ namespace Freeserf.Render
 
             // The building is the source of the sound: several buildings may produce
             // the same sound at the same time without cutting each other off.
-            audio?.GetSoundPlayer()?.PlayTrack((int)type, building);
+            audio?.GetSoundPlayer()?.PlayTrack((int)type, building, Audio.Audio.IsLoopingSfx(type));
         }
 
         void StopSound()

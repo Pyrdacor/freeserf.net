@@ -77,6 +77,12 @@ namespace Freeserf.Audio.Bass
         /// <summary>Plays a sound for a specific source (building, serf, game).</summary>
         public override void PlayTrack(int trackID, object source)
         {
+            PlayTrack(trackID, source, false);
+        }
+
+        /// <summary>Plays a sound for a specific source, as a loop or as a one-shot.</summary>
+        public override void PlayTrack(int trackID, object source, bool loop)
+        {
             if (source == null)
             {
                 PlayTrack(trackID);
@@ -91,7 +97,7 @@ namespace Freeserf.Audio.Bass
                 sfxVoices.Add(trackID, voices);
             }
 
-            voices.Play(source);
+            voices.Play(source, loop);
         }
 
         /// <summary>Stops the sound of a specific source.</summary>
