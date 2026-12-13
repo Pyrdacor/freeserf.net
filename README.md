@@ -165,7 +165,7 @@ Shift+S|Toggle sound effects
 0|Reset game speed to normal (vote in multiplayer)
 9|Maximize game speed (vote in multiplayer)
 P|Pause or resume game (vote in multiplayer)
-+|Increase game speed (vote in multiplayer)
++ or =|Increase game speed (vote in multiplayer)
 -|Decrease game speed (vote in multiplayer)
 &gt;|Zoom in
 &lt;|Zoom out
@@ -180,3 +180,14 @@ H|Go to your own castle
 J|Jump between players (AIvsAI and spectators only)
 M|Toggle minimap
 1-5|Press the buttons of the panel (as special click on the demolish buttons)
+
+## Mouse controls
+
+Input|Description
+--------|--------
+Left click|Select a map position, press buttons
+Right button drag|Scroll the map
+Left + right click|Special click
+Shift + left click|Special click (e.g. for a Magic Mouse or trackpad)
+Double click|Special click on the map
+Mouse wheel|Zoom the map or scroll lists (see `wheel_sensitivity` in the [configuration](https://github.com/Pyrdacor/freeserf.net/blob/master/Configuration.md))

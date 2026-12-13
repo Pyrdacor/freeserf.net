@@ -1772,6 +1772,7 @@ namespace Freeserf.UI
             {
                 // Game speed
                 case '+':
+                case '=': // same key as '+' on US/Mac keyboards, but without shift
                     {
                         if (IsMultiplayer)
                             RequestGameSpeed(Math.Min(Game.GameSpeed + 1, Global.MAX_GAME_SPEED));

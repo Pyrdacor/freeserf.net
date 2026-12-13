@@ -38,6 +38,8 @@ Boolean values are expressed as 0 and 1. Integers are expressed in decimal forma
   resolution_width = 1280
   resolution_height = 960
   fullscreen = 0
+[input]
+  wheel_sensitivity = 1.0
 [logging]
   level = Error
   max_log_size = 10485760
@@ -113,6 +115,11 @@ You can change the log file to your liking. If you specify a fully-qualified roo
 be created there. Otherwise the path is treated as a relative path to the path of the freeserf executable.
 
 If you want to log to the console instead of a file you can set `log_to_console` to 1.
+
+The `wheel_sensitivity` scales the mouse wheel. Each full unit of wheel movement zooms the map by one step
+(or scrolls a list by one entry). A normal mouse wheel produces one unit per notch. Devices like the Magic Mouse
+or trackpads produce many small values which are summed up. Values below 1.0 (e.g. 0.5 or 0.25) make the wheel
+less sensitive, values above 1.0 more sensitive. The value must be greater than 0.
 
 
 ## Command line

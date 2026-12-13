@@ -60,6 +60,9 @@ namespace Freeserf
         // Otherwise e.g. the map button would open the map after jumping to the castle.
         bool specialClickActive = false;
         Vector2D<int> clickPosition = Vector2D<int>.Zero;
+        const long WheelResetMilliseconds = 500;
+        float wheelDelta = 0.0f;
+        long lastWheelTicks = 0;
 
         private MainWindow(WindowOptions options)
             : base(options)
@@ -822,12 +825,17 @@ namespace Freeserf
             clickPosition = position;
 
             // left + right = special click
+            // Shift + left is a special click as well, e.g. for devices
+            // which can't press both buttons at once (Magic Mouse, trackpad).
             if (button.HasFlag(MouseButtons.Left) || button.HasFlag(MouseButtons.Right))
             {
                 try
                 {
-                    if (pressedMouseButtons[(int)MouseButtonIndex.Left] &&
-                        pressedMouseButtons[(int)MouseButtonIndex.Right])
+                    bool shiftClick = button == MouseButtons.Left && CurrentKeyModifiers.HasFlag(KeyModifiers.Shift);
+
+                    if (shiftClick ||
+                        (pressedMouseButtons[(int)MouseButtonIndex.Left] &&
+                        pressedMouseButtons[(int)MouseButtonIndex.Right]))
                     {
                         specialClickActive = true;
                         gameView?.NotifySpecialClick(position.X, position.Y);
@@ -904,17 +912,33 @@ namespace Freeserf
         {
             try
             {
-                // Lists under the cursor are scrolled, otherwise the map is zoomed.
-                int steps = delta > 0 ? 1 : delta < 0 ? -1 : 0;
+                // Devices like the Magic Mouse or trackpads send many small deltas.
+                // They are summed up and a step is only performed for each full unit.
+                // A remainder is dropped after a short pause or a change of direction.
+                long now = Environment.TickCount64;
 
-                if (steps != 0 && gameView?.NotifyWheel(position.X, position.Y, steps) == true)
+                if (now - lastWheelTicks > WheelResetMilliseconds || Math.Sign(delta) != Math.Sign(wheelDelta))
+                    wheelDelta = 0.0f;
+
+                lastWheelTicks = now;
+                wheelDelta += delta * UserConfig.Input.WheelSensitivity;
+
+                int steps = (int)wheelDelta;
+                wheelDelta -= steps;
+                int direction = Math.Sign(steps);
+
+                // Lists under the cursor are scrolled, otherwise the map is zoomed.
+                for (int i = 0; i < Math.Abs(steps); ++i)
                 {
-                    // handled by the gui
+                    if (gameView?.NotifyWheel(position.X, position.Y, direction) == true)
+                    {
+                        // handled by the gui
+                    }
+                    else if (direction < 0)
+                        ZoomOut();
+                    else
+                        ZoomIn();
                 }
-                else if (delta < 0)
-                    ZoomOut();
-                else if (delta > 0)
-                    ZoomIn();
             }
             catch (Exception ex)
             {

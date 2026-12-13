@@ -194,9 +194,9 @@ namespace Freeserf
             else if (value is bool b)
                 return b ? "1" : "0";
             else if (value is float f)
-                return f.ToString("0.0", CultureInfo.InvariantCulture);
+                return f.ToString("0.0##", CultureInfo.InvariantCulture);
             else if (value is double d)
-                return d.ToString("0.0", CultureInfo.InvariantCulture);
+                return d.ToString("0.0##", CultureInfo.InvariantCulture);
             else
                 return value.ToString();
         }

@@ -46,6 +46,8 @@ namespace Freeserf
         const int DefaultResolutionX = 1280;
         const int DefaultResolutionY = 960;
         const bool DefaultFullscreen = false;
+        // Input
+        const float DefaultWheelSensitivity = 1.0f;
         // Logging
 #if DEBUG
         public const Log.Level DefaultLogLevel = Log.Level.Verbose;
@@ -89,6 +91,11 @@ namespace Freeserf
             public static int ResolutionWidth { get; set; } = DefaultResolutionX;
             public static int ResolutionHeight { get; set; } = DefaultResolutionY;
             public static bool Fullscreen { get; set; } = DefaultFullscreen;
+        }
+
+        public static class Input
+        {
+            public static float WheelSensitivity { get; set; } = DefaultWheelSensitivity;
         }
 
         public static class Logging
@@ -210,6 +217,12 @@ namespace Freeserf
                     Video.ResolutionHeight = resolutionHeight;
                 Video.Fullscreen = configFile.Value(video, "fullscreen", DefaultFullscreen);
 
+                // Input
+                const string input = "input";
+                if (float.TryParse(configFile.Value(input, "wheel_sensitivity", DefaultWheelSensitivity.ToString(CultureInfo.InvariantCulture)), NumberStyles.Float, CultureInfo.InvariantCulture, out float wheelSensitivity) &&
+                    wheelSensitivity > 0.0f)
+                    Input.WheelSensitivity = wheelSensitivity;
+
                 // Logging
                 const string logging = "logging";
                 Logging.LogLevel = configFile.Value(logging, "level", DefaultLogLevel);
@@ -267,6 +280,10 @@ namespace Freeserf
                 configFile.SetValue(video, "resolution_height", Video.ResolutionHeight);
                 configFile.SetValue(video, "fullscreen", Video.Fullscreen);
 
+                // Input
+                const string input = "input";
+                configFile.SetValue(input, "wheel_sensitivity", Input.WheelSensitivity);
+
                 // Logging
                 const string logging = "logging";
                 configFile.SetValue(logging, "level", Logging.LogLevel);
@@ -319,6 +336,8 @@ namespace Freeserf
             Video.ResolutionWidth = DefaultResolutionX;
             Video.ResolutionHeight = DefaultResolutionY;
             Video.Fullscreen = DefaultFullscreen;
+
+            Input.WheelSensitivity = DefaultWheelSensitivity;
 
             Logging.LogLevel = DefaultLogLevel;
             Logging.MaxLogSize = DefaultMaxLogSize;

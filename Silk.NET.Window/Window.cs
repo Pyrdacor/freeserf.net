@@ -364,9 +364,16 @@ namespace Silk.NET.Window
 
         #region Keyboard Events
 
+        IKeyboard keyboard = null;
+
+        /// <summary>
+        /// The modifier keys which are pressed right now.
+        /// </summary>
+        protected KeyModifiers CurrentKeyModifiers => keyboard == null ? 0 : GetModifiers(keyboard);
+
         private void InitKeyboardEvents(IInputContext input)
         {
-            var keyboard = input.Keyboards.FirstOrDefault(k => k.IsConnected);
+            keyboard = input.Keyboards.FirstOrDefault(k => k.IsConnected);
 
             if (keyboard != null)
             {
