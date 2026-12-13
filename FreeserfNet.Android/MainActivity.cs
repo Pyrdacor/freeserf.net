@@ -471,11 +471,16 @@ namespace Freeserf.Android
             }
 
             // Compute widescreen virtual screen size from actual view, preserving aspect ratio,
-            // capped at MAX_VIRTUAL_SCREEN_WIDTH (1920 for Pixel 8a -> 1920x864).
+            // capped at MAX_VIRTUAL_SCREEN_WIDTH/HEIGHT (Pixel 8a -> 1920x864, 4:3 tablet -> 1440x1080).
             int screenW = view.Size.X, screenH = view.Size.Y;
             if (screenH > screenW) { int t = screenW; screenW = screenH; screenH = t; } // ensure landscape
             int virtualWidth = Math.Min(screenW, Global.MAX_VIRTUAL_SCREEN_WIDTH);
             int virtualHeight = Math.Max(1, (int)Math.Round(virtualWidth * (double)screenH / screenW));
+            if (virtualHeight > Global.MAX_VIRTUAL_SCREEN_HEIGHT)
+            {
+                virtualHeight = Global.MAX_VIRTUAL_SCREEN_HEIGHT;
+                virtualWidth = Math.Max(1, (int)Math.Round(virtualHeight * (double)screenW / screenH));
+            }
             global::Android.Util.Log.Debug("Freeserf_Trace", $"Window_Load: virtual screen = {virtualWidth}x{virtualHeight}");
 
             GuiScaling.TouchMode = true; // larger GUI for touch screens

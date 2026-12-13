@@ -81,7 +81,11 @@ namespace Freeserf
             SizingPolicy sizingPolicy = SizingPolicy.FitRatio,
             OrientationPolicy orientationPolicy = OrientationPolicy.Support180DegreeRotation)
         {
-            VirtualScreen = new Rect(0, 0, Math.Min(virtualScreenSize.Width, Global.MAX_VIRTUAL_SCREEN_WIDTH), Math.Min(virtualScreenSize.Height, Global.MAX_VIRTUAL_SCREEN_HEIGHT));
+            // a too large virtual screen is scaled down with the same aspect ratio
+            float limitScale = Math.Min(1.0f, Math.Min((float)Global.MAX_VIRTUAL_SCREEN_WIDTH / virtualScreenSize.Width,
+                (float)Global.MAX_VIRTUAL_SCREEN_HEIGHT / virtualScreenSize.Height));
+            VirtualScreen = new Rect(0, 0, Math.Min(Global.MAX_VIRTUAL_SCREEN_WIDTH, Misc.Round(virtualScreenSize.Width * limitScale)),
+                Math.Min(Global.MAX_VIRTUAL_SCREEN_HEIGHT, Misc.Round(virtualScreenSize.Height * limitScale)));
             virtualScreenDisplay = new Rect(VirtualScreen);
             this.sizingPolicy = sizingPolicy;
             this.orientationPolicy = orientationPolicy;

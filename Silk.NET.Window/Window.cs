@@ -97,8 +97,9 @@ namespace Silk.NET.Window
 
         /// <summary>
         /// Limits the size of the window and keeps the given aspect ratio when the user resizes it.
+        /// Without a maximum size the window is only limited by the monitor.
         /// </summary>
-        public unsafe void SetSizeLimits(Vector2D<int> minimumSize, Vector2D<int> maximumSize, int aspectNumerator, int aspectDenominator)
+        public unsafe void SetSizeLimits(Vector2D<int> minimumSize, Vector2D<int>? maximumSize, int aspectNumerator, int aspectDenominator)
         {
             if (window.Native?.Glfw is not nint handle || handle == 0)
                 return;
@@ -108,7 +109,9 @@ namespace Silk.NET.Window
 
             var size = window.Size;
 
-            glfw.SetWindowSizeLimits(windowHandle, minimumSize.X, minimumSize.Y, maximumSize.X, maximumSize.Y);
+            // without a maximum size the window can be as large as the monitor allows
+            glfw.SetWindowSizeLimits(windowHandle, minimumSize.X, minimumSize.Y,
+                maximumSize?.X ?? GLFW.Glfw.DontCare, maximumSize?.Y ?? GLFW.Glfw.DontCare);
             glfw.SetWindowAspectRatio(windowHandle, aspectNumerator, aspectDenominator);
 
             // Applying the aspect ratio may change the size by a pixel because of rounding.

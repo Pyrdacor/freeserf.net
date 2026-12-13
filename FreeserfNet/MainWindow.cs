@@ -290,8 +290,8 @@ namespace Freeserf
             float ratio = (float)width / height;
             int divisor = (int)System.Numerics.BigInteger.GreatestCommonDivisor(width, height);
 
-            SetSizeLimits(SizeWithRatio(ratio, MinScreenWidth, MinScreenHeight, true),
-                SizeWithRatio(ratio, Global.MAX_VIRTUAL_SCREEN_WIDTH, Global.MAX_VIRTUAL_SCREEN_HEIGHT, false),
+            // The game is scaled to the window, so there is no maximum window size.
+            SetSizeLimits(SizeWithRatio(ratio, MinScreenWidth, MinScreenHeight, true), null,
                 width / divisor, height / divisor);
         }
 

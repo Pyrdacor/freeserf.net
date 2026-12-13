@@ -45,8 +45,11 @@ namespace Freeserf
         public const int TICKS_PER_SEC = 1000 / TICK_LENGTH;
         public const int TICKS_PER_MIN = 60 * TICKS_PER_SEC;
 
+        // Map objects are only drawn once, so the visible map area must not be larger
+        // than the smallest map (size 3: 2048x1280 pixels) minus the wrap margins
+        // (see CoordinateSpace). The window itself may be larger, the game is scaled.
         public const int MAX_VIRTUAL_SCREEN_WIDTH = 1920;
-        public const int MAX_VIRTUAL_SCREEN_HEIGHT = 1440;
+        public const int MAX_VIRTUAL_SCREEN_HEIGHT = 1080;
 
         public class InitInfo
         {

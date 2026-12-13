@@ -123,9 +123,11 @@ less sensitive, values above 1.0 more sensitive. The value must be greater than 
 
 The resolution is the size the game is rendered with and also determines the aspect ratio. Resizing the window
 or switching to fullscreen scales the game but keeps the aspect ratio. So for a widescreen monitor set a widescreen
-resolution like 1920x1080 or 1920x1200. The resolution must be between 640x480 and 1920x1440. Bigger or smaller
-values are scaled into this range and keep their aspect ratio. If the resolution is bigger than the monitor, a
-smaller size with the same aspect ratio is used. On the first start the aspect ratio of the monitor is used.
+resolution like 1920x1080 or 1728x1080. The resolution must be between 640x480 and 1920x1080. Bigger or smaller
+values are scaled into this range and keep their aspect ratio. The limit exists because the visible map area must
+not be larger than the smallest map. The window itself can be larger, the game is scaled to fill it. If the
+resolution is bigger than the monitor, a smaller size with the same aspect ratio is used. On the first start the
+aspect ratio of the monitor is used.
 
 
 ## Command line
