@@ -189,5 +189,5 @@ Left click|Select a map position, press buttons
 Right button drag|Scroll the map
 Left + right click|Special click
 Shift + left click|Special click (e.g. for a Magic Mouse or trackpad)
-Double click|Special click on the map
+Double click|Special click
 Mouse wheel|Zoom the map or scroll lists (see `wheel_sensitivity` in the [configuration](https://github.com/Pyrdacor/freeserf.net/blob/master/Configuration.md))

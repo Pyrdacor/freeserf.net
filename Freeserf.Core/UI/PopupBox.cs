@@ -5041,6 +5041,10 @@ namespace Freeserf.UI
 
         protected override bool HandleDoubleClick(int x, int y, Event.Button button)
         {
+            // A double click counts as a special click.
+            if (button == Event.Button.Left)
+                HandleClickRight(x, y);
+
             // This prevents the popup from closing when double clicking it.
             return true;
         }

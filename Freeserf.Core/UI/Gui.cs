@@ -452,6 +452,9 @@ namespace Freeserf.UI
                     break;
                 case Event.Type.DoubleClick:
                     result = HandleDoubleClick(e.X, e.Y, e.Button);
+                    // A double click which is not handled otherwise counts as a special click.
+                    if (!result && e.Button == Event.Button.Left)
+                        result = HandleClickRight(e.X, e.Y);
                     break;
                 case Event.Type.SpecialClick:
                     result = HandleClickRight(e.X, e.Y);
