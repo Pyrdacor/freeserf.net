@@ -17,7 +17,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     container:
-      image: conneqthub/dotnet-maui-android:latest
+      # Pinned to the last image which still contains the Android SDK platform 36.
+      # The latest image no longer has it (error XA5207).
+      image: conneqthub/dotnet-maui-android@sha256:419062009063a3a4b752ef2c40e2c103ac7a864b3cc0cdc300c051f6a05b8b79
 
     steps:
       - name: Checkout
