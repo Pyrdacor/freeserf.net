@@ -121,6 +121,12 @@ The `wheel_sensitivity` scales the mouse wheel. Each full unit of wheel movement
 or trackpads produce many small values which are summed up. Values below 1.0 (e.g. 0.5 or 0.25) make the wheel
 less sensitive, values above 1.0 more sensitive. The value must be greater than 0.
 
+The resolution is the size the game is rendered with and also determines the aspect ratio. Resizing the window
+or switching to fullscreen scales the game but keeps the aspect ratio. So for a widescreen monitor set a widescreen
+resolution like 1920x1080 or 1920x1200. The resolution must be between 640x480 and 1920x1440. Bigger or smaller
+values are scaled into this range and keep their aspect ratio. If the resolution is bigger than the monitor, a
+smaller size with the same aspect ratio is used. On the first start the aspect ratio of the monitor is used.
+
 
 ## Command line
 

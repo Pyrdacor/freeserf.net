@@ -151,14 +151,9 @@ namespace Freeserf
 
                 dataSource = data.GetDataSource();
 
-                if (UserConfig.Video.ResolutionWidth < 640)
-                    UserConfig.Video.ResolutionWidth = 640;
-                if (UserConfig.Video.ResolutionWidth > Global.MAX_VIRTUAL_SCREEN_WIDTH)
-                    UserConfig.Video.ResolutionWidth = Global.MAX_VIRTUAL_SCREEN_WIDTH;
-                if (UserConfig.Video.ResolutionHeight < 480)
-                    UserConfig.Video.ResolutionHeight = 480;
-                if (UserConfig.Video.ResolutionHeight > Global.MAX_VIRTUAL_SCREEN_HEIGHT)
-                    UserConfig.Video.ResolutionHeight = Global.MAX_VIRTUAL_SCREEN_HEIGHT;
+                var configuredSize = LimitResolution(UserConfig.Video.ResolutionWidth, UserConfig.Video.ResolutionHeight);
+                UserConfig.Video.ResolutionWidth = configuredSize.X;
+                UserConfig.Video.ResolutionHeight = configuredSize.Y;
 
                 // A window area given by the command line is only used for this start.
                 if (initInfo.ScreenSizeGiven || initInfo.WindowPositionGiven)
@@ -180,20 +175,23 @@ namespace Freeserf
                 if (initInfo.Fullscreen == null)
                     initInfo.Fullscreen = UserConfig.Video.Fullscreen;
 
-                if (initInfo.ScreenWidth < 640)
-                    initInfo.ScreenWidth = 640;
-                if (initInfo.ScreenHeight < 480)
-                    initInfo.ScreenHeight = 480;
+                var screenSize = LimitResolution(initInfo.ScreenWidth, initInfo.ScreenHeight);
+                initInfo.ScreenWidth = screenSize.X;
+                initInfo.ScreenHeight = screenSize.Y;
 
                 // On the first start (or if the saved window does not fit the monitor anymore)
-                // the window size is based on the monitor size.
+                // the window size is based on the monitor size. On the first start the aspect
+                // ratio of the monitor is used, otherwise the configured one is kept.
                 var monitorBounds = GetMonitorBounds(initInfo.MonitorIndex);
 
                 if (monitorBounds != null && !initInfo.ScreenSizeGiven &&
                     (!configLoaded || initInfo.ScreenWidth > monitorBounds.Value.Size.X || initInfo.ScreenHeight > monitorBounds.Value.Size.Y))
                 {
                     var bounds = monitorBounds.Value;
-                    var size = GetDefaultWindowSize(bounds.Size);
+                    float ratio = configLoaded
+                        ? (float)initInfo.ScreenWidth / initInfo.ScreenHeight
+                        : Math.Max(4.0f / 3.0f, (float)bounds.Size.X / bounds.Size.Y);
+                    var size = GetDefaultWindowSize(bounds.Size, ratio);
 
                     initInfo.ScreenWidth = size.X;
                     initInfo.ScreenHeight = size.Y;
@@ -290,37 +288,50 @@ namespace Freeserf
             int width = initInfo.ScreenWidth;
             int height = initInfo.ScreenHeight;
             float ratio = (float)width / height;
-
-            Vector2D<int> SizeWithRatio(int maxWidth, int maxHeight, bool atLeast)
-            {
-                // Largest (or smallest) size with the aspect ratio that fits into (or covers) the given size.
-                bool byHeight = atLeast ? maxWidth / ratio <= maxHeight : maxWidth / ratio > maxHeight;
-                return byHeight
-                    ? new Vector2D<int>((int)Math.Round(maxHeight * ratio), maxHeight)
-                    : new Vector2D<int>(maxWidth, (int)Math.Round(maxWidth / ratio));
-            }
-
             int divisor = (int)System.Numerics.BigInteger.GreatestCommonDivisor(width, height);
 
-            SetSizeLimits(SizeWithRatio(640, 480, true),
-                SizeWithRatio(Global.MAX_VIRTUAL_SCREEN_WIDTH, Global.MAX_VIRTUAL_SCREEN_HEIGHT, false),
+            SetSizeLimits(SizeWithRatio(ratio, MinScreenWidth, MinScreenHeight, true),
+                SizeWithRatio(ratio, Global.MAX_VIRTUAL_SCREEN_WIDTH, Global.MAX_VIRTUAL_SCREEN_HEIGHT, false),
                 width / divisor, height / divisor);
         }
 
-        // 2/3 of the smaller monitor side is used. The game has an aspect ratio of 4:3.
-        static Vector2D<int> GetDefaultWindowSize(Vector2D<int> monitorSize)
+        const int MinScreenWidth = 640;
+        const int MinScreenHeight = 480;
+
+        // Largest (or smallest) size with the aspect ratio that fits into (or covers) the given size.
+        static Vector2D<int> SizeWithRatio(float ratio, int maxWidth, int maxHeight, bool atLeast)
         {
-            int height;
+            bool byHeight = atLeast ? maxWidth / ratio <= maxHeight : maxWidth / ratio > maxHeight;
+            return byHeight
+                ? new Vector2D<int>((int)Math.Round(maxHeight * ratio), maxHeight)
+                : new Vector2D<int>(maxWidth, (int)Math.Round(maxWidth / ratio));
+        }
 
-            if (monitorSize.X * 3 >= monitorSize.Y * 4)
-                height = monitorSize.Y * 2 / 3;
-            else
-                height = monitorSize.X * 2 / 3 * 3 / 4;
+        // Brings the resolution into the allowed range. The aspect ratio is kept,
+        // only an extreme ratio which does not fit into the range is changed.
+        static Vector2D<int> LimitResolution(int width, int height)
+        {
+            width = Math.Max(1, width);
+            height = Math.Max(1, height);
+            float ratio = (float)width / height;
+            var size = new Vector2D<int>(width, height);
 
-            height = Math.Clamp(height, 480, Global.MAX_VIRTUAL_SCREEN_HEIGHT);
-            int width = Math.Clamp(height * 4 / 3, 640, Global.MAX_VIRTUAL_SCREEN_WIDTH);
+            if (size.X < MinScreenWidth || size.Y < MinScreenHeight)
+                size = SizeWithRatio(ratio, MinScreenWidth, MinScreenHeight, true);
 
-            return new Vector2D<int>(width, height);
+            if (size.X > Global.MAX_VIRTUAL_SCREEN_WIDTH || size.Y > Global.MAX_VIRTUAL_SCREEN_HEIGHT)
+                size = SizeWithRatio(ratio, Global.MAX_VIRTUAL_SCREEN_WIDTH, Global.MAX_VIRTUAL_SCREEN_HEIGHT, false);
+
+            return new Vector2D<int>(Math.Clamp(size.X, MinScreenWidth, Global.MAX_VIRTUAL_SCREEN_WIDTH),
+                Math.Clamp(size.Y, MinScreenHeight, Global.MAX_VIRTUAL_SCREEN_HEIGHT));
+        }
+
+        // 2/3 of the monitor is used, with the given aspect ratio.
+        static Vector2D<int> GetDefaultWindowSize(Vector2D<int> monitorSize, float ratio)
+        {
+            var size = SizeWithRatio(ratio, monitorSize.X * 2 / 3, monitorSize.Y * 2 / 3, false);
+
+            return LimitResolution(size.X, size.Y);
         }
 
         static Rectangle<int>? GetMonitorBounds(int index)
