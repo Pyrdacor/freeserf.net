@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Linq;
 using System.Net;
+using Freeserf.Localization;
 using Freeserf.Network;
 using Freeserf.UI;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -7,8 +9,25 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 namespace Freeserf.Test.Network
 {
     [TestClass]
+    [DoNotParallelize]
     public class ServerDiscoveryTests
     {
+        CultureInfo originalResourceCulture;
+
+        // The server texts are localized, the expected texts are English.
+        [TestInitialize]
+        public void UseEnglishTexts()
+        {
+            originalResourceCulture = Strings.Culture;
+            Strings.Culture = CultureInfo.GetCultureInfo("en");
+        }
+
+        [TestCleanup]
+        public void RestoreTexts()
+        {
+            Strings.Culture = originalResourceCulture;
+        }
+
         [TestMethod]
         [DataRow(false, false, false, "")]
         [DataRow(false, true, true, " | saved")]
