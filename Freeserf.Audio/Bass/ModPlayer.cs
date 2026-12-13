@@ -12,7 +12,7 @@ namespace Freeserf.Audio.Bass
 
         unsafe protected override Audio.ITrack CreateTrack(int trackID)
         {
-            return new ModMusic(dataSource.GetMusic((uint)trackID).Unfix());
+            return new ModMusic(ModTiming.ConvertVBlankSpeeds(dataSource.GetMusic((uint)trackID).Unfix()));
         }
     }
 }
