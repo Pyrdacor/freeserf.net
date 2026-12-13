@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. android-2.2.11). Leave empty to only build and upload the artifact.'
+        description: 'Release tag to publish (e.g. android-2.2.12). Leave empty to only build and upload the artifact.'
         required: false
         default: ''
 
@@ -56,9 +56,11 @@ jobs:
 
           Freeserf is a faithful re-implementation of the classic real-time strategy game **The Settlers** (Serf City). This is the Android build of freeserf.net.
 
-          ### What's new in 2.2.11
+          ### What's new in 2.2.12
 
-          - **Fixes**: a crash after merging a nearby path into a flag (flag menu).
+          - **Sound**: work sounds no longer sound like a woodpecker at normal game speed.
+          - **Controls**: a double tap counts as special click everywhere, also in popups.
+          - **Fixes**: a crash when a serf left a destroyed inventory, miners stuck after their mine burned down, and several multiplayer fixes.
           - Same version number as the desktop version of freeserf.net.
 
           ### Install

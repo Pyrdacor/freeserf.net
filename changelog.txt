@@ -1,3 +1,30 @@
+Version 2.2.12:
+===============
+
+- Work sounds (hammering, axe blows, sawing etc.) were restarted in every tick
+  while an animation frame was shown, which sounded like a woodpecker at normal
+  game speed; each sound is played only once per animation frame now
+- A double click counts as special click everywhere (also in popups)
+- Shift + left click is a special click as well (for devices like the Magic
+  Mouse or trackpads which can't press both buttons at once)
+- The game speed can also be increased with '=' (same key as '+' on US and Mac
+  keyboards, but without shift)
+- Small mouse wheel movements (Magic Mouse, trackpads) are summed up, so the map
+  no longer zooms with every tiny movement; the new setting wheel_sensitivity
+  in the user config scales the mouse wheel
+- Fixed a crash when a serf tried to leave an inventory which was already
+  destroyed
+- Miners no longer get stuck in the elevator after their mine burned down
+- The player comparison chart updates its background when changing the
+  category
+- Multiplayer: the knight occupation settings and the distribution sliders are
+  transferred correctly, attacks keep the selected number of knights, the
+  terrain is synchronized and the chart history is preserved when restoring a
+  game
+- Logging no longer slows down long sessions
+- Thanks to janusz-kol for many of these fixes!
+
+
 Version 2.2.11:
 ===============
 
