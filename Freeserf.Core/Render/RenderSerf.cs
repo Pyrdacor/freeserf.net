@@ -36,6 +36,13 @@ namespace Freeserf.Render
         // Sound effects are only played for visible serfs. So this must not be
         // part of the game state (which must be equal for all multiplayer participants).
         bool playingSfx = false;
+        // The animation frame (animation and sprite) which is shown and the sounds
+        // which were played for it. A frame is shown for several ticks at normal game
+        // speed and some sound triggers are active for the whole frame. Without this
+        // the sound would be restarted every tick, which sounds like a woodpecker (#200).
+        int soundFrameAnimation = -1;
+        int soundFrameSprite = -1;
+        UInt128 soundsOfFrame = 0;
 
         static readonly int[] AppearanceIndex1 = new int[]
         {
@@ -860,7 +867,16 @@ namespace Freeserf.Render
 
             // Only play sound if on screen (#129).
             if (sprite?.Visible == true && serf.Game?.Map?.RenderMap?.IsVisible(serf.Position) == true)
+            {
+                // Each sound is played only once per animation frame.
+                var soundBit = (UInt128)1 << (int)type;
+
+                if ((soundsOfFrame & soundBit) != 0)
+                    return;
+
+                soundsOfFrame |= soundBit;
                 audio?.GetSoundPlayer()?.PlayTrack((int)type);
+            }
         }
 
         // Extracted from obsolete update_map_serf_rows(). 
@@ -869,6 +885,14 @@ namespace Freeserf.Render
         {
             var animation = dataSource.GetAnimation(serf.Animation, serf.Counter);
             int bodySprite = animation.Sprite;
+
+            if (serf.Animation != soundFrameAnimation || bodySprite != soundFrameSprite)
+            {
+                // a new animation frame is shown
+                soundFrameAnimation = serf.Animation;
+                soundFrameSprite = bodySprite;
+                soundsOfFrame = 0;
+            }
 
             switch (serf.SerfType)
             {
