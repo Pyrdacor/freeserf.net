@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       release_tag:
-        description: 'Release tag to publish (e.g. android-2.2.12). Leave empty to only build and upload the artifact.'
+        description: 'Release tag to publish (e.g. android-2.2.13). Leave empty to only build and upload the artifact.'
         required: false
         default: ''
 
@@ -58,11 +58,10 @@ jobs:
 
           Freeserf is a faithful re-implementation of the classic real-time strategy game **The Settlers** (Serf City). This is the Android build of freeserf.net.
 
-          ### What's new in 2.2.12
+          ### What's new in 2.2.13
 
-          - **Sound**: work sounds no longer sound like a woodpecker at normal game speed.
-          - **Controls**: a double tap counts as special click everywhere, also in popups.
-          - **Fixes**: a crash when a serf left a destroyed inventory, miners stuck after their mine burned down, and several multiplayer fixes.
+          - **Music**: the Amiga music no longer plays much slower after the first few minutes.
+          - **Display**: on 4:3 tablets the visible map area is limited to 1440x1080 game pixels, so map objects no longer go missing at the bottom of the screen on small maps.
           - Same version number as the desktop version of freeserf.net.
 
           ### Install

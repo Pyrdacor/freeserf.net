@@ -1,3 +1,18 @@
+Version 2.2.13:
+===============
+
+- The Amiga music played much slower after the first few minutes and seemed to
+  start over: the original player treats speed commands of 0x20 and above as
+  ticks per row, but they were played as BPM; they are converted now, so the
+  whole track plays in the right tempo (#205)
+- The resolution keeps its aspect ratio when it is limited, so a widescreen
+  resolution like 2560x1440 becomes 1920x1080 instead of the 4:3 size 1920x1440
+- On the first start the window uses the aspect ratio of the monitor
+- The resolution is limited to 1920x1080, so the visible map area fits the
+  smallest maps and no map objects are missing at the bottom of the screen
+- The window can be resized to any size, the game is scaled to fill it
+
+
 Version 2.2.12:
 ===============
 
